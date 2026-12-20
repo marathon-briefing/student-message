@@ -101,7 +101,7 @@
 <div class="wrap">
   <header>
     <div class="logo"><img id="logo" alt="logo"><span class="name" id="brandName"></span></div>
-<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v66・2026.11.28 ｜ @41</div>
+<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v67・2026.12.20 ｜ @41</div>
     <h1>教練審查・課表執行</h1>
     <span class="stat" id="stat"></span>
   </header>
@@ -331,7 +331,7 @@ init();
 // 更新接收器（2026-11-25）：加入主畫面一次之後，任何升級由這裡自己接手，不必重拉捷徑。
 // 1) 版本哨兵：比對 version.json 的 build，落後即帶 ?r= 重載，繞過 Pages 10 分鐘快取。
 // 2) service worker：接手後 HTML 一律 no-store 取網路，換版自動生效。
-var BUILD = '2026.12.20-1'; // 由 bek/release_student_app.py 自動改寫，勿手改
+var BUILD = '2026.12.21-1'; // 由 bek/release_student_app.py 自動改寫，勿手改
 (function(){
   var u = new URL(location.href);
   if (!u.searchParams.get('r')) {
