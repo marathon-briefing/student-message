@@ -134,10 +134,13 @@
       <img id="brandLogo" src="assets/bek_logo.png" alt="BEK">
       <span class="name" id="brandName">BEK RUNNING COACHING</span>
     </div>
-<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v62・2026.11.25</div>
+<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v66・2026.11.28</div>
     <h1>學員訊息</h1>
     <p>要請假、身體有狀況，或有事想告訴教練，就在這裡寫下訊息；想查過去的課表與教練評註，切到「我的訓練紀錄」。</p>
     <span class="who" id="who">…</span>
+    <div id="gradTip" style="display:none;margin-top:12px;background:rgba(201,162,39,.16);border:1.5px solid rgba(201,162,39,.55);border-radius:14px;padding:11px 13px;font-size:13px;line-height:1.6;color:#f3e6bf;">
+      <b style="font-size:13.5px;color:#fff;">課程已結束</b><br><span id="gradTipText"></span>
+    </div>
   </header>
 
   <div class="seg" id="seg">
@@ -252,6 +255,21 @@
     document.getElementById('footBrand').textContent = b.name;
   }
 
+  function showGradTip(){
+    fetch('./roster_status.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        var st = d && d.students && d.students[SID];
+        if (!st) return;
+        var tip = document.getElementById('gradTip');
+        var txt = document.getElementById('gradTipText');
+        if (!tip || !txt) return;
+        txt.textContent = (st.note || ('課程已結束（' + st.graduated + '），訓練資料保留至 ' + st.retain_until + '。'))
+          + ' 期間仍可查看課表與評註；如需續訓，直接寫訊息給教練。';
+        tip.style.display = 'block';
+      }).catch(function(){});
+  }
+
   if (!SID || !KEY) {
     document.getElementById('who').textContent = '連結無效';
     document.getElementById('formCard').style.display = 'none';
@@ -259,6 +277,7 @@
     return;
   }
   document.getElementById('who').textContent = '學員 ' + SID;  // 姓名不內嵌，避免名冊副本
+  showGradTip();
   var formCard = document.getElementById('formCard');
 
   // 分類選擇 → 顯示對應表單
@@ -552,7 +571,7 @@
 //   1. 版本哨兵：開頁先向 version.json 要當前 build（no-store），與本頁內嵌 BUILD 不同即帶 ?r= 重載，
 //      用新 URL 繞過 GitHub Pages 的 10 分鐘快取。
 //   2. service worker：接手後 HTML 一律 no-store 取網路，換版時 skipWaiting + claim 自動生效。
-var BUILD = '2026.11.25-1'; // 由 bek/release_student_app.py 自動改寫，勿手改
+var BUILD = '2026.12.20-1'; // 由 bek/release_student_app.py 自動改寫，勿手改
 (function(){
   var u = new URL(location.href);
   if (!u.searchParams.get('r')) {
