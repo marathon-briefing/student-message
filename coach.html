@@ -123,7 +123,7 @@
       <img id="brandLogo" src="assets/bek_logo.png" alt="BEK">
       <span class="name" id="brandName">BEK RUNNING COACHING</span>
     </div>
-<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v70・2026.12.22 ｜ @53</div>
+<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v71・2026.12.22 ｜ @54</div>
     <h1>學員訊息・教練端</h1>
     <p id="stat">載入中…</p>
   </header>
@@ -509,7 +509,7 @@
 // 更新接收器（2026-11-25）：加入主畫面一次之後，任何升級由這裡自己接手，不必重拉捷徑。
 // 1) 版本哨兵：比對 version.json 的 build，落後即帶 ?r= 重載，繞過 Pages 10 分鐘快取。
 // 2) service worker：接手後 HTML 一律 no-store 取網路，換版自動生效。
-var BUILD = '2026.12.22-2'; // 由 bek/release_student_app.py 自動改寫，勿手改
+var BUILD = '2026.12.22-3'; // 由 bek/release_student_app.py 自動改寫，勿手改
 (function(){
   var u = new URL(location.href);
   if (!u.searchParams.get('r')) {
