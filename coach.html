@@ -84,6 +84,15 @@
     cursor:pointer; letter-spacing:1px;}
   .rbtn:disabled{opacity:.5;}
 
+  /* 教練主動開話題（2026-12-22） */
+  .init-btn{margin-left:auto;border:1.5px solid var(--accent);background:#fff;color:#8a6d14;
+    border-radius:10px;padding:6px 12px;font-size:13px;font-weight:800;cursor:pointer;letter-spacing:.5px;}
+  .init-panel{border:1.5px dashed var(--line);border-radius:14px;padding:12px;margin-bottom:14px;background:#fbfcfe;}
+  .init-panel label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:5px;}
+  .init-panel select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;font-size:14px;
+    font-family:inherit;color:var(--ink);background:#fff;}
+  .init-panel select:focus{outline:none;border-color:var(--accent);}
+
   /* 編輯與收回（2026-11-20） */
   .estate{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:800;border-radius:6px;
     padding:1px 6px;background:#e8f0fe;color:#1a56c4;vertical-align:middle;}
@@ -114,13 +123,21 @@
       <img id="brandLogo" src="assets/bek_logo.png" alt="BEK">
       <span class="name" id="brandName">BEK RUNNING COACHING</span>
     </div>
-<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v67・2026.12.20 ｜ @41</div>
+<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v68・2026.12.21 ｜ @41</div>
     <h1>學員訊息・教練端</h1>
     <p id="stat">載入中…</p>
   </header>
 
   <div class="card">
-    <h2><span class="dot"></span>學員訊息與回覆</h2>
+    <h2><span class="dot"></span>學員訊息與回覆
+      <button type="button" id="initBtn" class="init-btn">＋ 主動發話</button>
+    </h2>
+    <div id="initPanel" class="init-panel" style="display:none;">
+      <label>選擇學員</label>
+      <select id="initStudent"><option value="">請選擇…</option></select>
+      <textarea id="initText" placeholder="輸入要先發給學員的內容…"></textarea>
+      <button class="rbtn" id="initSend">送出給學員</button>
+    </div>
     <div id="list"><div class="empty">載入中…</div></div>
   </div>
 
@@ -233,6 +250,53 @@
       .catch(function(){ btn.disabled = false; btn.textContent = oldTxt; toast('網路連線失敗', 'err'); });
   }
 
+  // 教練主動開話題：載入可發話學員名冊（名稱唯一來源：後端主檔）
+  function loadRoster(){
+    fetch(API + '?mode=coach_roster&ck=' + encodeURIComponent(CK))
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j.ok) return;
+        var sel = document.getElementById('initStudent');
+        sel.innerHTML = '<option value="">請選擇…</option>' +
+          (j.students || []).map(function(s){
+            return '<option value="' + esc(s.sid) + '">' + esc(s.name) + '（' + esc(s.sid) + '）</option>';
+          }).join('');
+      }).catch(function(){});
+  }
+
+  function sendInitiate(){
+    var sel = document.getElementById('initStudent');
+    var sid = sel.value;
+    var txt = (document.getElementById('initText').value || '').trim();
+    if (!sid) { toast('請選擇學員', 'err'); return; }
+    if (txt.length < 1) { toast('請輸入內容', 'err'); return; }
+    var btn = document.getElementById('initSend');
+    btn.disabled = true; btn.textContent = '送出中…';
+    fetch(API + '?mode=coach_initiate', {
+      method:'POST', mode:'no-cors',
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body: JSON.stringify({mode:'coach_initiate', ck:CK, sid:sid, text:txt})
+    }).then(function(){
+      toast('已發話，學員會收到通知信', 'ok');
+      document.getElementById('initText').value = '';
+      load();
+    }).catch(function(){
+      btn.disabled = false; btn.textContent = '送出給學員';
+      toast('網路連線失敗', 'err');
+    });
+  }
+
+  document.getElementById('initBtn').addEventListener('click', function(){
+    var panel = document.getElementById('initPanel');
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    if (panel.style.display === 'block') {
+      var sel = document.getElementById('initStudent');
+      if (!sel.options.length || (sel.options.length === 1 && !sel.value)) loadRoster();
+      document.getElementById('initText').focus();
+    }
+  });
+  document.getElementById('initSend').addEventListener('click', sendInitiate);
+
   function load(){
     fetch(API + '?mode=coach_list&ck=' + encodeURIComponent(CK))
       .then(function(r){ return r.json(); })
@@ -276,9 +340,12 @@
             + (hasPending ? '待回覆' : '已回覆') + '</span></div>';
 
           g.forEach(function(m){
-            html += '<div class="tnode stu"><div class="who-line">學員</div><div class="bubble">'
-              + '<span class="cat-tag">' + esc(m.cat) + '</span>' + esc(m.text)
-              + '<div class="meta">' + esc(m.date) + '</div></div></div>';
+            var isInit = m.replyState === 'coach_init';
+            if (!isInit) {
+              html += '<div class="tnode stu"><div class="who-line">學員</div><div class="bubble">'
+                + '<span class="cat-tag">' + esc(m.cat) + '</span>' + esc(m.text)
+                + '<div class="meta">' + esc(m.date) + '</div></div></div>';
+            }
             if (m.replyState === 'recalled') {
               // 已收回：顯示提示，實際內容只留存在後台紀錄
               html += '<div class="tnode coa"><div class="who-line">教練</div>'
@@ -286,13 +353,14 @@
             } else if (m.reply && m.status === '已回覆') {
               var stateTag = m.replyState === 'edited'
                 ? '<span class="estate">已編輯' + (m.lastEditAt ? ' ' + esc(m.lastEditAt) : '') + '</span>' : '';
+              var initTag = isInit ? '<span class="cat-tag">教練主動</span>' : '';
               html += '<div class="tnode coa"><div class="who-line">教練</div><div class="bubble">'
-                + esc(m.reply) + stateTag
+                + initTag + esc(m.reply) + stateTag
                 + '<div class="meta">' + esc(m.replyDate || '') + '</div></div>'
                 + '<div class="edit-actions">'
                 + '<button type="button" class="ebtn edit" data-row="' + m.row
                 + '" data-reply="' + esc(m.reply) + '">編輯</button>'
-                + (m.canRecall ? '<button type="button" class="ebtn recall" data-row="' + m.row + '">收回</button>' : '')
+                + ((!isInit && m.canRecall) ? '<button type="button" class="ebtn recall" data-row="' + m.row + '">收回</button>' : '')
                 + '</div></div>';
             }
           });
@@ -441,7 +509,7 @@
 // 更新接收器（2026-11-25）：加入主畫面一次之後，任何升級由這裡自己接手，不必重拉捷徑。
 // 1) 版本哨兵：比對 version.json 的 build，落後即帶 ?r= 重載，繞過 Pages 10 分鐘快取。
 // 2) service worker：接手後 HTML 一律 no-store 取網路，換版自動生效。
-var BUILD = '2026.12.21-1'; // 由 bek/release_student_app.py 自動改寫，勿手改
+var BUILD = '2026.12.22-1'; // 由 bek/release_student_app.py 自動改寫，勿手改
 (function(){
   var u = new URL(location.href);
   if (!u.searchParams.get('r')) {
