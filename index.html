@@ -125,6 +125,19 @@
   .rep-box .rep-send:disabled{opacity:.6;}
   .empty{color:var(--sub); font-size:14px; text-align:center; padding:16px 0;}
   .foot{margin-top:18px; text-align:center; font-size:11.5px; color:#8fa3b8; letter-spacing:.5px;}
+  .bk-day{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff;}
+  .bk-date{font-weight:900;font-size:14px;margin-bottom:10px;color:#17324d;}
+  .bk-period{margin-bottom:10px;}
+  .bk-period:last-child{margin-bottom:0;}
+  .bk-period-title{font-size:12.5px;font-weight:800;color:var(--sub);margin-bottom:7px;}
+  .bk-chips{display:flex;flex-wrap:wrap;gap:7px;}
+  .bk-chip{border:1.5px solid #d7e2ee;background:#f7faff;color:#1a56c4;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:800;cursor:pointer;}
+  .bk-chip.sel{background:#1a56c4;border-color:#1a56c4;color:#fff;}
+  .bk-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:7px;font-size:13.5px;font-weight:700;}
+  .bk-pick button{border:none;background:#fff0f0;color:#c0392b;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:900;cursor:pointer;}
+  .bk-req{border-left:4px solid #1a56c4;background:#f5f8ff;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13.5px;line-height:1.55;}
+  .bk-req.rejected{border-left-color:#d9534f;background:#fff6f5;}
+  .bk-muted{color:var(--sub);font-size:12.5px;}
 </style>
 </head>
 <body>
@@ -134,7 +147,7 @@
       <img id="brandLogo" src="assets/bek_logo.png" alt="BEK">
       <span class="name" id="brandName">BEK RUNNING COACHING</span>
     </div>
-<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v72・2026.12.22</div>
+<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v73・2026.12.22</div>
     <h1>學員訊息</h1>
     <p>要請假、身體有狀況，或有事想告訴教練，就在這裡寫下訊息；想查過去的課表與教練評註，切到「我的訓練紀錄」。</p>
     <span class="who" id="who">…</span>
@@ -146,6 +159,7 @@
   <div class="seg" id="seg">
     <button type="button" class="seg-btn sel" data-p="msg">寫訊息</button>
     <button type="button" class="seg-btn" data-p="rec">我的訓練紀錄</button>
+    <button type="button" class="seg-btn" id="bookTab" data-p="book" style="display:none;">選課</button>
   </div>
 
   <div class="card" id="formCard">
@@ -232,6 +246,31 @@
     <div class="note" style="margin-bottom:10px;">這裡顯示教練審查過的課表執行與評註，最新在前。</div>
     <div id="recList"><div class="empty">載入中…</div></div>
     <button class="send" id="recMore" style="display:none;">載入更早的紀錄</button>
+  </div>
+
+  <div class="card" id="bookCard" style="display:none;">
+    <h2><span class="dot"></span>選課申請</h2>
+    <div class="note" style="margin-bottom:12px;">請先選日期視窗，再選你期望的開始時間；系統已自動排除衝堂的時間。</div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+      <button type="button" id="bkPrev" style="border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-weight:800;color:var(--blue);">上一週</button>
+      <div id="bkWeekTitle" style="font-weight:900;font-size:15px;text-align:center;"></div>
+      <button type="button" id="bkNext" style="border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-weight:800;color:var(--blue);">下一週</button>
+    </div>
+
+    <div id="bkSlots"><div class="empty">載入中…</div></div>
+
+    <div style="margin-top:18px;">
+      <div class="label" style="font-size:13px;font-weight:800;color:var(--sub);margin-bottom:8px;">已選時段</div>
+      <div id="bkSelected" class="empty">尚未選擇時段</div>
+      <button class="send" id="bkSubmit" style="margin-top:10px;">送出選課申請</button>
+      <div id="bkMsg" class="note" style="display:none;margin-top:10px;"></div>
+    </div>
+
+    <div style="margin-top:20px;">
+      <div class="label" style="font-size:13px;font-weight:800;color:var(--sub);margin-bottom:8px;">待確認申請</div>
+      <div id="bkRequests"><div class="empty">目前沒有待確認的申請。</div></div>
+    </div>
   </div>
 
   <div class="foot" id="footBrand">BEK RUNNING COACHING</div>
@@ -504,6 +543,8 @@
   var recList = document.getElementById('recList');
   var recCard = document.getElementById('recCard');
   var msgCard = document.getElementById('msgCard');
+  var bookCard = document.getElementById('bookCard');
+  var bookTab = document.getElementById('bookTab');
   var recMore = document.getElementById('recMore');
   var allRecs = [];
   var recShown = 0;
@@ -513,10 +554,13 @@
   function showPanel(p){
     segBtns.forEach(function(b){ b.classList.toggle('sel', b.getAttribute('data-p') === p); });
     var isRec = (p === 'rec');
-    formCard.style.display = isRec ? 'none' : '';
-    msgCard.style.display = isRec ? 'none' : '';
+    var isBook = (p === 'book');
+    formCard.style.display = (isRec || isBook) ? 'none' : '';
+    msgCard.style.display = (isRec || isBook) ? 'none' : '';
     recCard.style.display = isRec ? '' : 'none';
+    bookCard.style.display = isBook ? '' : 'none';
     if (isRec && !recLoaded) loadRecords();
+    if (isBook) loadBooking();
   }
   segBtns.forEach(function(b){
     b.addEventListener('click', function(){ showPanel(b.getAttribute('data-p')); });
@@ -563,6 +607,245 @@
   }
   recMore.addEventListener('click', renderRecords);
 
+  // ---- BEK 選課系統（2026-12-29 僅 M26011 試用；伺服器端另有白名單） ----
+  var BOOKING_PILOT_SID = 'M26011';
+  var bookLoaded = false;
+  var bookLoading = false;
+  var bookData = { slots: [], requests: [] };
+  var bookPicked = {};
+  var bookWeekStart = null;
+  var BOOK_PERIOD_ORDER = { '清晨': 1, '上午': 2, '下午': 3, '傍晚': 4, '晚間': 5 };
+
+  function bkParseDate(s){
+    var p = String(s).split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  function bkIso(d){
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+  function bkMonday(d){
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var wd = (x.getDay() + 6) % 7;
+    x.setDate(x.getDate() - wd);
+    return x;
+  }
+  function bkAddDays(d, n){
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+  function bkDow(s){
+    return ['日','一','二','三','四','五','六'][bkParseDate(s).getDay()];
+  }
+  function bkWeekLabel(startIso){
+    var s = bkParseDate(startIso), e = bkAddDays(s, 6);
+    return (s.getMonth() + 1) + '/' + s.getDate() + '–' +
+      (e.getMonth() + 1) + '/' + e.getDate();
+  }
+  function bkMsg(text, isErr){
+    var box = document.getElementById('bkMsg');
+    if (!text) { box.style.display = 'none'; box.textContent = ''; return; }
+    box.style.display = 'block';
+    box.style.color = isErr ? '#b33a32' : '#456';
+    box.textContent = text;
+  }
+
+  function loadBooking(){
+    if (bookLoading) return;
+    bookLoading = true;
+    bkMsg('');
+    var slotsBox = document.getElementById('bkSlots');
+    if (!bookLoaded) slotsBox.innerHTML = '<div class="empty">載入中…</div>';
+    fetch(API + '?mode=booking_get&s=' + encodeURIComponent(SID) + '&key=' + encodeURIComponent(KEY))
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        bookLoading = false;
+        if (!j.ok) {
+          bookTab.style.display = 'none';
+          bookCard.style.display = 'none';
+          return;
+        }
+        bookTab.style.display = '';
+        bookLoaded = true;
+        bookData = { slots: j.slots || [], requests: j.requests || [] };
+        if (!bookWeekStart) {
+          var first = bookData.slots.length ? bkParseDate(bookData.slots[0].date) : new Date();
+          bookWeekStart = bkMonday(first);
+        }
+        renderBooking();
+      })
+      .catch(function(){
+        bookLoading = false;
+        slotsBox.innerHTML = '<div class="empty">載入失敗，請稍後再試。</div>';
+      });
+  }
+
+  function changeBookingWeek(delta){
+    if (!bookWeekStart) return;
+    bookWeekStart = bkAddDays(bookWeekStart, delta * 7);
+    renderBookingSlots();
+  }
+
+  function renderBooking(){
+    renderBookingSlots();
+    renderBookingPicked();
+    renderBookingRequests();
+  }
+
+  function renderBookingSlots(){
+    var title = document.getElementById('bkWeekTitle');
+    var box = document.getElementById('bkSlots');
+    var prev = document.getElementById('bkPrev');
+    var next = document.getElementById('bkNext');
+    var startIso = bkIso(bookWeekStart);
+    var endIso = bkIso(bkAddDays(bookWeekStart, 6));
+    title.textContent = bkWeekLabel(startIso);
+
+    var dates = bookData.slots.map(function(x){ return x.date; }).sort();
+    var minIso = dates[0] || startIso;
+    var maxIso = dates[dates.length - 1] || endIso;
+    prev.disabled = startIso <= bkIso(bkMonday(bkParseDate(minIso)));
+    next.disabled = startIso >= bkIso(bkMonday(bkParseDate(maxIso)));
+    prev.style.opacity = prev.disabled ? '.4' : '1';
+    next.style.opacity = next.disabled ? '.4' : '1';
+
+    var weekDates = [];
+    for (var i = 0; i < 7; i++) weekDates.push(bkIso(bkAddDays(bookWeekStart, i)));
+    var hasAny = false;
+    var html = weekDates.map(function(date){
+      var daySlots = bookData.slots.filter(function(s){ return s.date === date; });
+      if (!daySlots.length) return '';
+      hasAny = true;
+      var groups = {};
+      daySlots.forEach(function(s){
+        (groups[s.period] = groups[s.period] || []).push(s);
+      });
+      var periods = Object.keys(groups).sort(function(a,b){
+        return (BOOK_PERIOD_ORDER[a] || 99) - (BOOK_PERIOD_ORDER[b] || 99);
+      });
+      var body = periods.map(function(period){
+        var chips = groups[period].map(function(s){
+          return s.starts.map(function(t){
+            var k = s.slot_id + '|' + t;
+            var sel = bookPicked[k] ? ' sel' : '';
+            return '<button type="button" class="bk-chip' + sel + '" data-slot="' +
+              esc(s.slot_id) + '" data-date="' + esc(s.date) + '" data-start="' + esc(t) +
+              '">' + esc(t) + '</button>';
+          }).join('');
+        }).join('');
+        return '<div class="bk-period"><div class="bk-period-title">' + esc(period) +
+          '</div><div class="bk-chips">' + chips + '</div></div>';
+      }).join('');
+      return '<div class="bk-day"><div class="bk-date">' + date.slice(5).replace('-', '/') +
+        '（週' + bkDow(date) + '）</div>' + body + '</div>';
+    }).join('');
+
+    box.innerHTML = hasAny ? html : '<div class="empty">這一週沒有可選時段。</div>';
+    box.querySelectorAll('.bk-chip').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var k = btn.dataset.slot + '|' + btn.dataset.start;
+        if (bookPicked[k]) delete bookPicked[k];
+        else bookPicked[k] = { slot_id: btn.dataset.slot, date: btn.dataset.date, start: btn.dataset.start };
+        renderBookingSlots();
+        renderBookingPicked();
+      });
+    });
+  }
+
+  function renderBookingPicked(){
+    var box = document.getElementById('bkSelected');
+    var keys = Object.keys(bookPicked).sort(function(a,b){
+      var x = bookPicked[a], y = bookPicked[b];
+      return (x.date + x.start) < (y.date + y.start) ? -1 : 1;
+    });
+    if (!keys.length) {
+      box.className = 'empty';
+      box.textContent = '尚未選擇時段';
+      return;
+    }
+    box.className = '';
+    box.innerHTML = keys.map(function(k){
+      var x = bookPicked[k];
+      return '<div class="bk-pick"><span>' + esc(x.date) + '（週' + bkDow(x.date) + '）' +
+        esc(x.start) + '</span><button type="button" data-k="' + esc(k) + '">移除</button></div>';
+    }).join('');
+    box.querySelectorAll('button').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        delete bookPicked[btn.dataset.k];
+        renderBookingSlots();
+        renderBookingPicked();
+      });
+    });
+  }
+
+  function renderBookingRequests(){
+    var box = document.getElementById('bkRequests');
+    var list = (bookData.requests || []).filter(function(r){
+      return r.status === 'pending' || r.status === 'partial' || r.status === 'rejected';
+    });
+    if (!list.length) {
+      box.innerHTML = '<div class="empty">目前沒有待確認的申請。</div>';
+      return;
+    }
+    box.innerHTML = list.map(function(r){
+      var rejected = (r.items || []).filter(function(it){ return it.decision === 'rejected'; });
+      var pending = (r.items || []).filter(function(it){ return it.decision !== 'rejected'; });
+      if (r.status === 'rejected' || (rejected.length && !pending.length)) {
+        return '<div class="bk-req rejected"><b>申請未通過，請重新選擇時間</b><br>' +
+          rejected.map(function(it){
+            return esc(it.date + ' ' + it.requested_start) +
+              (it.reject_reason ? '：' + esc(it.reject_reason) : '');
+          }).join('<br>') + '</div>';
+      }
+      return '<div class="bk-req"><b>等待教練確認</b><br>' +
+        pending.map(function(it){ return esc(it.date + ' ' + it.requested_start); }).join('<br>') +
+        '<div class="bk-muted" style="margin-top:5px;">送出時間：' + esc(r.submitted_at || '') + '</div></div>';
+    }).join('');
+  }
+
+  document.getElementById('bkPrev').addEventListener('click', function(){ changeBookingWeek(-1); });
+  document.getElementById('bkNext').addEventListener('click', function(){ changeBookingWeek(1); });
+  document.getElementById('bkSubmit').addEventListener('click', function(){
+    var items = Object.keys(bookPicked).map(function(k){ return bookPicked[k]; });
+    var btn = this;
+    if (!items.length) { bkMsg('請先選擇一個開始時間。', true); return; }
+    var idem = 'bk-' + SID + '-' + items.map(function(x){
+      return x.date + x.start + x.slot_id;
+    }).sort().join('|');
+    btn.disabled = true;
+    btn.textContent = '送出中…';
+    bkMsg('');
+    fetch(API + '?mode=booking_submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({
+        mode: 'booking_submit', s: SID, key: KEY,
+        idempotency_key: idem, items: items
+      })
+    }).then(function(r){ return r.json(); })
+      .then(function(j){
+        btn.disabled = false;
+        btn.textContent = '送出選課申請';
+        if (j.ok) {
+          bookPicked = {};
+          bkMsg(j.dup ? '這筆申請已送出，請等待教練確認。' : '已送出，請等待教練確認。');
+          loadBooking();
+        } else {
+          bkMsg(j.message || j.error || '送出失敗，請稍後再試。', true);
+          loadBooking();
+        }
+      })
+      .catch(function(){
+        btn.disabled = false;
+        btn.textContent = '送出選課申請';
+        bkMsg('網路連線失敗，請稍後再試。', true);
+      });
+  });
+
+  if (SID === BOOKING_PILOT_SID) bookTab.style.display = '';
+
   loadHistory();
   // 每 20 秒自動刷新回覆；正在接續回覆（輸入框展開）時跳過，避免打到一半被清掉
   setInterval(function(){
@@ -577,7 +860,7 @@
 //   1. 版本哨兵：開頁先向 version.json 要當前 build（no-store），與本頁內嵌 BUILD 不同即帶 ?r= 重載，
 //      用新 URL 繞過 GitHub Pages 的 10 分鐘快取。
 //   2. service worker：接手後 HTML 一律 no-store 取網路，換版時 skipWaiting + claim 自動生效。
-var BUILD = '2026.12.22-4'; // 由 bek/release_student_app.py 自動改寫，勿手改
+var BUILD = '2026.12.29-1'; // 由 bek/release_student_app.py 自動改寫，勿手改
 (function(){
   var u = new URL(location.href);
   if (!u.searchParams.get('r')) {
