@@ -759,7 +759,7 @@
         if (s.start_count > 0 && s.period) subParts.push(s.period);
         if (s.manual) subParts.push('手動開窗');
         if (computedEmpty) {
-          subParts.push('已檢查課表、教練行程、緩衝與已保留申請');
+          subParts.push('已排除固定課程、旅行、緩衝與已保留申請；教練自主訓練不自動封鎖');
         } else if (s.closed_reason) {
           subParts.push(s.closed_reason);
         }
