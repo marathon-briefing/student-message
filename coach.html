@@ -175,7 +175,7 @@
       <img id="brandLogo" src="assets/bek_logo.png" alt="BEK">
       <span class="name" id="brandName">BEK RUNNING COACHING</span>
     </div>
-<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v77・2026.12.30 ｜ @56</div>
+<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v78・2026.12.31 ｜ @56</div>
     <h1>學員訊息・教練端</h1>
     <p id="stat">載入中…</p>
   </header>
@@ -733,9 +733,14 @@
       var dateLabel = date + '（週' + weekdays[dateObj.getDay()] + '）';
       var rows = groups[date].map(function(s){
         var status = s.status || 'open';
-        var tagClass = status === 'open' ? (s.start_count > 0 ? 'open' : 'checking') : status;
+        var computedEmpty = status === 'open' && s.start_count === 0 && !!s.checked_at;
+        var tagClass = status === 'open'
+          ? (s.start_count > 0 ? 'open' : (computedEmpty ? 'blocked' : 'checking'))
+          : status;
         var statusText = status === 'open'
-          ? (s.start_count > 0 ? '可選 ' + s.start_count + ' 個起始' : '等待重算／無可行時間')
+          ? (s.start_count > 0
+              ? '可選 ' + s.start_count + ' 個起始'
+              : (computedEmpty ? '已排除衝堂與緩衝' : '等待重算／無可行時間'))
           : (SLOT_STATUS_TEXT[status] || status);
         var timeText;
         if (status === 'blocked') {
@@ -753,7 +758,11 @@
         var subParts = [];
         if (s.start_count > 0 && s.period) subParts.push(s.period);
         if (s.manual) subParts.push('手動開窗');
-        if (s.closed_reason) subParts.push(s.closed_reason);
+        if (computedEmpty) {
+          subParts.push('已檢查課表、教練行程、緩衝與已保留申請');
+        } else if (s.closed_reason) {
+          subParts.push(s.closed_reason);
+        }
         var action = '';
         if (status === 'open') {
           action = '<button type="button" class="mini-btn pause" data-slot-status="blocked" data-id="' +
@@ -942,7 +951,7 @@
 // 更新接收器（2026-11-25）：加入主畫面一次之後，任何升級由這裡自己接手，不必重拉捷徑。
 // 1) 版本哨兵：比對 version.json 的 build，落後即帶 ?r= 重載，繞過 Pages 10 分鐘快取。
 // 2) service worker：接手後 HTML 一律 no-store 取網路，換版自動生效。
-var BUILD = '2026.12.31-1'; // 由 bek/release_student_app.py 自動改寫，勿手改
+var BUILD = '2026.12.31-2'; // 由 bek/release_student_app.py 自動改寫，勿手改
 (function(){
   var u = new URL(location.href);
   if (!u.searchParams.get('r')) {
