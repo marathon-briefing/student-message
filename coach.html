@@ -296,6 +296,7 @@
       body: JSON.stringify({mode:'coach_initiate', ck:CK, sid:sid, text:txt})
     }).then(function(){
       toast('已發話，學員會收到通知信', 'ok');
+      btn.disabled = false; btn.textContent = '送出給學員';
       document.getElementById('initText').value = '';
       load();
     }).catch(function(){
