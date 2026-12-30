@@ -860,7 +860,7 @@
 //   1. 版本哨兵：開頁先向 version.json 要當前 build（no-store），與本頁內嵌 BUILD 不同即帶 ?r= 重載，
 //      用新 URL 繞過 GitHub Pages 的 10 分鐘快取。
 //   2. service worker：接手後 HTML 一律 no-store 取網路，換版時 skipWaiting + claim 自動生效。
-var BUILD = '2026.12.29-1'; // 由 bek/release_student_app.py 自動改寫，勿手改
+var BUILD = '2026.12.30-2'; // 由 bek/release_student_app.py 自動改寫，勿手改
 (function(){
   var u = new URL(location.href);
   if (!u.searchParams.get('r')) {

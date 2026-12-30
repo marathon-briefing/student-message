@@ -121,6 +121,39 @@
   .bk-state.pending,.bk-state.partial{background:#fdeeda;color:var(--pending);}
   .bk-state.approved{background:#e2f4ea;color:var(--ok);}
   .bk-state.rejected{background:#fde7e7;color:#b3261e;}
+  .tabs{display:flex;gap:8px;margin-top:14px;position:sticky;top:8px;z-index:5;}
+  .tab-btn{flex:1;border:1.5px solid rgba(255,255,255,.28);background:rgba(13,27,42,.72);
+    color:#dce6f0;border-radius:14px;padding:10px 6px;font-size:13.5px;font-weight:900;
+    cursor:pointer;backdrop-filter:blur(8px);}
+  .tab-btn.active{background:#fff;color:#1c2b3a;border-color:#fff;}
+  .win-form{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 12px;}
+  .win-form label{font-size:12px;font-weight:800;color:var(--sub);display:block;margin-bottom:5px;}
+  .win-form input{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:10px;
+    font-size:14px;font-family:inherit;color:var(--ink);background:#fff;}
+  .win-form .full{grid-column:1 / -1;}
+  .win-sub{width:100%;border:none;border-radius:12px;padding:11px;font-size:14.5px;font-weight:900;
+    color:#fff;background:linear-gradient(135deg,#8a6d14,#c9a227);cursor:pointer;}
+  .win-sub:disabled{opacity:.55;}
+  .hint{font-size:12px;line-height:1.55;color:var(--sub);background:#f7f8fa;border-radius:10px;
+    padding:8px 10px;margin:8px 0 14px;}
+  .slot-group{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;}
+  .slot-date{font-weight:900;font-size:13.5px;margin-bottom:7px;}
+  .slot-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:9px 0;border-bottom:1px dashed var(--line);font-size:13px;}
+  .slot-main{min-width:0;}
+  .slot-time{font-weight:900;}
+  .slot-sub{display:block;color:var(--sub);font-size:11.5px;margin-top:2px;line-height:1.4;}
+  .slot-tag{font-size:11px;font-weight:900;border-radius:999px;padding:3px 8px;white-space:nowrap;}
+  .slot-tag.open{background:#e2f4ea;color:var(--ok);}
+  .slot-tag.blocked,.slot-tag.closed,.slot-tag.superseded{background:#eef1f4;color:#667380;}
+  .slot-tag.checking{background:#fdeeda;color:var(--pending);}
+  .mini-btn{border:none;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:900;
+    cursor:pointer;white-space:nowrap;}
+  .mini-btn.pause{background:#5b6770;color:#fff;}
+  .mini-btn.resume{background:#1f8a4c;color:#fff;}
+  .rule-card{border:1.5px solid var(--line);border-radius:13px;padding:10px;margin-bottom:9px;background:#fbfcfe;}
+  .rule-card.paused{background:#f4f5f7;}
+  .rule-head{display:flex;justify-content:space-between;gap:8px;font-weight:900;font-size:13.5px;}
   .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:24px; z-index:9;
     background:#1c2b3a; color:#fff; border-radius:14px; padding:11px 20px; font-size:14px;
     font-weight:700; opacity:0; pointer-events:none; transition:opacity .25s; max-width:90%;}
@@ -141,12 +174,46 @@
     <p id="stat">載入中…</p>
   </header>
 
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="booking">選課審核</button>
+    <button type="button" class="tab-btn" data-tab="slots">開放時段</button>
+    <button type="button" class="tab-btn" data-tab="messages">學員訊息</button>
+  </div>
+
   <div class="card" id="bookingCard">
     <h2><span class="dot"></span>選課審核</h2>
     <div id="bookingList"><div class="empty">載入中…</div></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="slotCard" hidden>
+    <h2><span class="dot"></span>Alan 開窗管理</h2>
+    <div class="hint">指定單一日期的可排起始視窗；儲存後由本機同步器檢查課表、日曆、緩衝與已保留申請，最長約 30 分鐘更新。此設定會取代該日預設時段。</div>
+    <form id="windowForm" class="win-form">
+      <div class="full">
+        <label for="winDate">日期</label>
+        <input id="winDate" type="date" required>
+      </div>
+      <div>
+        <label for="winStart">最早起始</label>
+        <input id="winStart" type="time" value="16:00" required>
+      </div>
+      <div>
+        <label for="winEnd">最晚起始</label>
+        <input id="winEnd" type="time" value="18:00" required>
+      </div>
+      <div class="full">
+        <button type="submit" class="win-sub" id="winSubmit">新增單日開窗</button>
+      </div>
+    </form>
+
+    <h2 style="font-size:14px;margin-top:16px;">開窗規則</h2>
+    <div id="ruleList"><div class="empty">載入中…</div></div>
+
+    <h2 style="font-size:14px;margin-top:18px;">未來 14 天時段</h2>
+    <div id="slotAdminList"><div class="empty">載入中…</div></div>
+  </div>
+
+  <div class="card" id="messageCard" hidden>
     <h2><span class="dot"></span>學員訊息與回覆
       <button type="button" id="initBtn" class="init-btn">＋ 主動發話</button>
     </h2>
@@ -525,7 +592,160 @@
       return '<div>' + esc(it.date + ' ' + (it.requested_start || '')) + state + '</div>';
     }).join('');
   }
+  var SLOT_STATUS_TEXT = {
+    open:'開放中', blocked:'已暫停', closed:'已關閉', archived:'已封存', superseded:'由開窗規則取代'
+  };
+
+  function bookingPost(mode, payload, btn, oldText, okMsg){
+    if (btn) { btn.disabled = true; btn.textContent = '處理中…'; }
+    return fetch(API + '?mode=' + mode, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body: JSON.stringify(Object.assign({mode:mode, ck:CK}, payload))
+    }).then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j.ok) throw new Error(j.message || j.error || '處理失敗');
+        if (okMsg) toast(okMsg, 'ok');
+        loadBooking();
+        return j;
+      })
+      .catch(function(e){
+        if (btn) { btn.disabled = false; btn.textContent = oldText; }
+        toast(String(e.message || e), 'err');
+        throw e;
+      });
+  }
+
+  function renderSlotRules(rules){
+    var box = document.getElementById('ruleList');
+    if (!rules || !rules.length) {
+      box.innerHTML = '<div class="empty">尚無手動開窗規則，目前使用系統預設時段。</div>';
+      return;
+    }
+    box.innerHTML = rules.map(function(r){
+      var active = r.status === 'active';
+      var btn = active
+        ? '<button type="button" class="mini-btn pause" data-rule-status="paused" data-id="' + esc(r.rule_id) + '">暫停</button>'
+        : '<button type="button" class="mini-btn resume" data-rule-status="active" data-id="' + esc(r.rule_id) + '">恢復</button>';
+      return '<div class="rule-card ' + (active ? '' : 'paused') + '">' +
+        '<div class="rule-head"><span>' + esc(r.date + ' ' + r.window_start + '–' + r.window_end) +
+        '　' + esc(r.period || '自訂時段') + '</span>' +
+        '<span class="slot-tag ' + (active ? 'open' : 'blocked') + '">' +
+        (active ? '啟用中' : '已暫停') + '</span></div>' +
+        '<div class="slot-sub">更新：' + esc(r.updated_at || '') + '</div>' +
+        '<div class="bk-actions">' + btn + '</div></div>';
+    }).join('');
+    box.querySelectorAll('button[data-rule-status]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var next = btn.dataset.ruleStatus;
+        if (!window.confirm(next === 'paused' ? '確定暫停這個開窗規則？' : '確定恢復這個開窗規則？')) return;
+        bookingPost('coach_rule_status', {
+          rule_id:btn.dataset.id, status:next,
+          idempotency_key:'rule-' + btn.dataset.id + '-' + next + '-' + Date.now()
+        }, btn, btn.textContent, next === 'paused' ? '規則已暫停' : '規則已恢復，等待同步器重算');
+      });
+    });
+  }
+
+  function renderSlotAdmin(slots){
+    var box = document.getElementById('slotAdminList');
+    if (!slots || !slots.length) {
+      box.innerHTML = '<div class="empty">未來 14 天沒有可顯示時段。</div>';
+      return;
+    }
+    var groups = {};
+    slots.forEach(function(s){
+      (groups[s.date] = groups[s.date] || []).push(s);
+    });
+    box.innerHTML = Object.keys(groups).sort().map(function(date){
+      var rows = groups[date].map(function(s){
+        var status = s.status || 'open';
+        var tagClass = status === 'open' ? (s.start_count > 0 ? 'open' : 'checking') : status;
+        var statusText = status === 'open'
+          ? (s.start_count > 0 ? '可選 ' + s.start_count + ' 個起始' : '等待重算／無可行時間')
+          : (SLOT_STATUS_TEXT[status] || status);
+        var timeText = s.start_count > 0 && s.window_start
+          ? esc(s.window_start + '–' + s.window_end)
+          : esc(s.period || '自訂時段');
+        var action = '';
+        if (status === 'open') {
+          action = '<button type="button" class="mini-btn pause" data-slot-status="blocked" data-id="' +
+            esc(s.slot_id) + '">暫停</button>';
+        } else if (status === 'blocked') {
+          action = '<button type="button" class="mini-btn resume" data-slot-status="open" data-id="' +
+            esc(s.slot_id) + '">恢復</button>';
+        }
+        return '<div class="slot-row"><div class="slot-main">' +
+          '<span class="slot-time">' + timeText + '</span>' +
+          '<span class="slot-sub">' + esc(s.period || '') + (s.manual ? '｜手動開窗' : '') +
+          (s.closed_reason ? '｜' + esc(s.closed_reason) : '') + '</span></div>' +
+          '<span class="slot-tag ' + tagClass + '">' + statusText + '</span>' + action + '</div>';
+      }).join('');
+      return '<div class="slot-group"><div class="slot-date">' + esc(date) + '</div>' + rows + '</div>';
+    }).join('');
+    box.querySelectorAll('button[data-slot-status]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var next = btn.dataset.slotStatus;
+        if (!window.confirm(next === 'blocked' ? '確定暫停這個時段？同步器不會覆寫手動暫停。' : '確定恢復這個時段？系統會重新檢查占用。')) return;
+        bookingPost('coach_slot_status', {
+          slot_id:btn.dataset.id, status:next,
+          idempotency_key:'slot-' + btn.dataset.id + '-' + next + '-' + Date.now()
+        }, btn, btn.textContent, next === 'blocked' ? '時段已暫停' : '已恢復，等待同步器重算');
+      });
+    });
+  }
+
+  function initWindowForm(){
+    var dateInput = document.getElementById('winDate');
+    if (!dateInput || dateInput.value) return;
+    function iso(d){
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+    var min = new Date();
+    var def = new Date();
+    def.setDate(def.getDate() + 1);
+    var max = new Date();
+    max.setDate(max.getDate() + 90);
+    dateInput.min = iso(min);
+    dateInput.max = iso(max);
+    dateInput.value = iso(def);
+    document.getElementById('windowForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      var payload = {
+        date:dateInput.value,
+        window_start:document.getElementById('winStart').value,
+        window_end:document.getElementById('winEnd').value,
+        period:'自訂時段'
+      };
+      if (!payload.date || !payload.window_start || !payload.window_end) {
+        toast('請填完整日期與時間', 'err'); return;
+      }
+      if (payload.window_start >= payload.window_end) {
+        toast('最早起始需早於最晚起始', 'err'); return;
+      }
+      var btn = document.getElementById('winSubmit');
+      bookingPost('coach_window_create', payload, btn, '新增單日開窗', '已建立，等待同步器計算')
+        .then(function(){ btn.disabled = false; btn.textContent = '新增單日開窗'; })
+        .catch(function(){});
+    });
+  }
+
+  function switchBookingTab(tab){
+    ['booking','slots','messages'].forEach(function(name){
+      document.getElementById(name + 'Card').hidden = name !== tab;
+    });
+    document.querySelectorAll('.tab-btn').forEach(function(btn){
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    if (tab === 'slots') loadBooking();
+  }
+
   function renderBooking(j){
+    renderSlotRules(j.rules || []);
+    renderSlotAdmin(j.slots || []);
     var box = document.getElementById('bookingList');
     var list = (j.requests || []).filter(function(r){ return r.student_code === 'M26011'; });
     if (!list.length) {
@@ -600,6 +820,12 @@
       });
   }
 
+  document.querySelectorAll('.tab-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){ switchBookingTab(btn.dataset.tab); });
+  });
+  initWindowForm();
+  if (location.hash === '#slots') switchBookingTab('slots');
+
   load();
   loadBooking();
 
@@ -616,7 +842,7 @@
 // 更新接收器（2026-11-25）：加入主畫面一次之後，任何升級由這裡自己接手，不必重拉捷徑。
 // 1) 版本哨兵：比對 version.json 的 build，落後即帶 ?r= 重載，繞過 Pages 10 分鐘快取。
 // 2) service worker：接手後 HTML 一律 no-store 取網路，換版自動生效。
-var BUILD = '2026.12.29-1'; // 由 bek/release_student_app.py 自動改寫，勿手改
+var BUILD = '2026.12.30-2'; // 由 bek/release_student_app.py 自動改寫，勿手改
 (function(){
   var u = new URL(location.href);
   if (!u.searchParams.get('r')) {
