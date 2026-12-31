@@ -142,10 +142,18 @@
   .week-nav button:disabled{opacity:.4;cursor:default;}
   .week-title{text-align:center;font-size:13px;font-weight:900;line-height:1.35;}
   .week-title small{display:block;color:var(--sub);font-size:11px;font-weight:700;margin-top:2px;}
-  .slot-group{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;}
-  .slot-date{font-weight:900;font-size:13.5px;margin-bottom:7px;}
+  .slot-group{border:1.5px solid var(--line);border-radius:14px;background:#fff;
+    margin:0 0 12px;overflow:hidden;box-shadow:0 2px 8px rgba(13,27,42,.06);}
+  .slot-group.is-today{border-color:#9dbfe4;box-shadow:0 3px 12px rgba(31,78,121,.12);}
+  .slot-date{display:flex;align-items:center;gap:8px;font-weight:900;font-size:13.5px;
+    padding:10px 12px;margin:0;background:#f4f7fb;border-bottom:1px solid var(--line);color:#17324d;}
+  .slot-date::before{content:"";width:4px;height:15px;border-radius:4px;background:#1a56c4;flex:0 0 auto;}
+  .slot-group.is-today .slot-date{background:#e8f0fb;}
+  .today-tag{margin-left:auto;font-size:11px;font-weight:900;color:#1a56c4;background:#fff;
+    border:1px solid #c8d9ee;border-radius:999px;padding:2px 8px;}
   .slot-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
-    padding:9px 0;border-bottom:1px dashed var(--line);font-size:13px;}
+    padding:10px 12px;border-bottom:1px dashed var(--line);font-size:13px;}
+  .slot-row:last-child{border-bottom:none;}
   .slot-main{min-width:0;}
   .slot-time{font-weight:900;}
   .slot-sub{display:block;color:var(--sub);font-size:11.5px;margin-top:2px;line-height:1.4;}
@@ -175,7 +183,7 @@
       <img id="brandLogo" src="assets/bek_logo.png" alt="BEK">
       <span class="name" id="brandName">BEK RUNNING COACHING</span>
     </div>
-<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v78・2026.12.31 ｜ @56</div>
+<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v79・2026.12.31 ｜ @56</div>
     <h1>學員訊息・教練端</h1>
     <p id="stat">載入中…</p>
   </header>
@@ -728,8 +736,10 @@
       (groups[s.date] = groups[s.date] || []).push(s);
     });
     var weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+    var todayIso = slotIsoDate(new Date());
     box.innerHTML = Object.keys(groups).sort().map(function(date){
       var dateObj = new Date(date + 'T00:00:00');
+      var isToday = date === todayIso;
       var dateLabel = date + '（週' + weekdays[dateObj.getDay()] + '）';
       var rows = groups[date].map(function(s){
         var status = s.status || 'open';
@@ -776,7 +786,9 @@
           (subParts.length ? '<span class="slot-sub">' + esc(subParts.join('｜')) + '</span>' : '') +
           '</div><span class="slot-tag ' + tagClass + '">' + statusText + '</span>' + action + '</div>';
       }).join('');
-      return '<div class="slot-group"><div class="slot-date">' + esc(dateLabel) + '</div>' + rows + '</div>';
+      return '<section class="slot-group' + (isToday ? ' is-today' : '') + '">' +
+        '<div class="slot-date"><span>' + esc(dateLabel) + '</span>' +
+        (isToday ? '<span class="today-tag">今天</span>' : '') + '</div>' + rows + '</section>';
     }).join('');
     box.querySelectorAll('button[data-slot-status]').forEach(function(btn){
       btn.addEventListener('click', function(){

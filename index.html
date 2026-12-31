@@ -125,10 +125,17 @@
   .rep-box .rep-send:disabled{opacity:.6;}
   .empty{color:var(--sub); font-size:14px; text-align:center; padding:16px 0;}
   .foot{margin-top:18px; text-align:center; font-size:11.5px; color:#8fa3b8; letter-spacing:.5px;}
-  .bk-day{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff;}
-  .bk-date{font-weight:900;font-size:14px;margin-bottom:10px;color:#17324d;}
-  .bk-period{margin-bottom:10px;}
-  .bk-period:last-child{margin-bottom:0;}
+  .bk-day{border:1.5px solid #d7e2ee;border-radius:14px;padding:0;margin-bottom:14px;background:#fff;
+    overflow:hidden;box-shadow:0 2px 8px rgba(26,86,196,.06);}
+  .bk-day.is-today{border-color:#9dbfe4;box-shadow:0 3px 12px rgba(26,86,196,.12);}
+  .bk-date{display:flex;align-items:center;gap:8px;font-weight:900;font-size:14px;
+    margin:0;padding:11px 13px;color:#17324d;background:#f4f8ff;border-bottom:1px solid #d7e2ee;}
+  .bk-date::before{content:"";width:4px;height:16px;border-radius:4px;background:#1a56c4;flex:0 0 auto;}
+  .bk-day.is-today .bk-date{background:#e8f0fb;}
+  .bk-today{margin-left:auto;font-size:11px;font-weight:900;color:#1a56c4;background:#fff;
+    border:1px solid #c8d9ee;border-radius:999px;padding:2px 8px;}
+  .bk-period{margin-bottom:10px;padding:11px 13px 0;}
+  .bk-period:last-child{margin-bottom:0;padding-bottom:13px;}
   .bk-period-title{font-size:12.5px;font-weight:800;color:var(--sub);margin-bottom:7px;}
   .bk-chips{display:flex;flex-wrap:wrap;gap:7px;}
   .bk-chip{border:1.5px solid #d7e2ee;background:#f7faff;color:#1a56c4;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:800;cursor:pointer;}
@@ -147,7 +154,7 @@
       <img id="brandLogo" src="assets/bek_logo.png" alt="BEK">
       <span class="name" id="brandName">BEK RUNNING COACHING</span>
     </div>
-<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v78・2026.12.31</div>
+<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v79・2026.12.31</div>
     <h1>學員訊息</h1>
     <p>要請假、身體有狀況，或有事想告訴教練，就在這裡寫下訊息；想查過去的課表與教練評註，切到「我的訓練紀錄」。</p>
     <span class="who" id="who">…</span>
@@ -713,6 +720,7 @@
 
     var weekDates = [];
     for (var i = 0; i < 7; i++) weekDates.push(bkIso(bkAddDays(bookWeekStart, i)));
+    var todayIso = bkIso(new Date());
     var hasAny = false;
     var html = weekDates.map(function(date){
       var daySlots = bookData.slots.filter(function(s){ return s.date === date; });
@@ -738,8 +746,11 @@
         return '<div class="bk-period"><div class="bk-period-title">' + esc(period) +
           '</div><div class="bk-chips">' + chips + '</div></div>';
       }).join('');
-      return '<div class="bk-day"><div class="bk-date">' + date.slice(5).replace('-', '/') +
-        '（週' + bkDow(date) + '）</div>' + body + '</div>';
+      var isToday = date === todayIso;
+      return '<section class="bk-day' + (isToday ? ' is-today' : '') + '">' +
+        '<div class="bk-date"><span>' + date.slice(5).replace('-', '/') +
+        '（週' + bkDow(date) + '）</span>' +
+        (isToday ? '<span class="bk-today">今天</span>' : '') + '</div>' + body + '</section>';
     }).join('');
 
     box.innerHTML = hasAny ? html : '<div class="empty">這一週沒有可選時段。</div>';
