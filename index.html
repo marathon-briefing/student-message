@@ -154,7 +154,7 @@
       <img id="brandLogo" src="assets/bek_logo.png" alt="BEK">
       <span class="name" id="brandName">BEK RUNNING COACHING</span>
     </div>
-<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v79・2026.12.31</div>
+<div class="ver" style="display:inline-block;font-size:12px;letter-spacing:.8px;color:#fff;background:rgba(255,255,255,.18);border-radius:14px;padding:4px 12px;margin:8px 0 2px;font-weight:700;">v80・2026.12.31</div>
     <h1>學員訊息</h1>
     <p>要請假、身體有狀況，或有事想告訴教練，就在這裡寫下訊息；想查過去的課表與教練評註，切到「我的訓練紀錄」。</p>
     <span class="who" id="who">…</span>
@@ -258,6 +258,7 @@
   <div class="card" id="bookCard" style="display:none;">
     <h2><span class="dot"></span>選課申請</h2>
     <div class="note" style="margin-bottom:12px;">請先選日期視窗，再選你期望的開始時間；系統已自動排除衝堂的時間。</div>
+    <div id="bkLeadNote" class="note" style="display:none;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#f4f7fb;color:var(--blue);font-weight:800;"></div>
 
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
       <button type="button" id="bkPrev" style="border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-weight:800;color:var(--blue);">上一週</button>
@@ -618,7 +619,7 @@
   var BOOKING_PILOT_SID = 'M26011';
   var bookLoaded = false;
   var bookLoading = false;
-  var bookData = { slots: [], requests: [] };
+  var bookData = { slots: [], requests: [], leadMessage: '', leadCutoffDate: '' };
   var bookPicked = {};
   var bookWeekStart = null;
   var BOOK_PERIOD_ORDER = { '清晨': 1, '上午': 2, '下午': 3, '傍晚': 4, '晚間': 5 };
@@ -676,7 +677,17 @@
         }
         bookTab.style.display = '';
         bookLoaded = true;
-        bookData = { slots: j.slots || [], requests: j.requests || [] };
+        bookData = {
+          slots: j.slots || [],
+          requests: j.requests || [],
+          leadMessage: j.lead_message || '',
+          leadCutoffDate: j.lead_cutoff_date || ''
+        };
+        var leadNote = document.getElementById('bkLeadNote');
+        if (leadNote) {
+          leadNote.textContent = bookData.leadMessage || '';
+          leadNote.style.display = bookData.leadMessage ? 'block' : 'none';
+        }
         if (!bookWeekStart) {
           var first = bookData.slots.length ? bkParseDate(bookData.slots[0].date) : new Date();
           bookWeekStart = bkMonday(first);
@@ -753,7 +764,12 @@
         (isToday ? '<span class="bk-today">今天</span>' : '') + '</div>' + body + '</section>';
     }).join('');
 
-    box.innerHTML = hasAny ? html : '<div class="empty">這一週沒有可選時段。</div>';
+    var leadOnlyWeek = !hasAny && bookData.leadMessage && bookData.leadCutoffDate &&
+      endIso <= bookData.leadCutoffDate;
+    var emptyHtml = leadOnlyWeek
+      ? '<div class="empty">' + esc(bookData.leadMessage) + '</div>'
+      : '<div class="empty">這一週沒有可選時段。</div>';
+    box.innerHTML = hasAny ? html : emptyHtml;
     box.querySelectorAll('.bk-chip').forEach(function(btn){
       btn.addEventListener('click', function(){
         var k = btn.dataset.slot + '|' + btn.dataset.start;
